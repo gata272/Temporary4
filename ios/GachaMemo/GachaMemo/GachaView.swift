@@ -186,6 +186,46 @@ final class GachaStore: ObservableObject {
         data.records.removeAll { ids.contains($0.id) }
     }
 
+    /// 削除の取り消し。同じIDが既にあれば二重に入れない。
+    func restore(_ records: [GachaRecord]) {
+        let existing = Set(data.records.map(\.id))
+        data.records.append(contentsOf: records.filter { !existing.contains($0.id) })
+        sortRecords()
+    }
+
+    /// 名前の入力候補。同じ作品を優先し、新しい順に重複を除く。
+    func suggestedNames(for game: GachaGame) -> [String] {
+        let sorted = data.records.sorted {
+            $0.date != $1.date ? $0.date > $1.date : $0.createdAt > $1.createdAt
+        }
+        var seen = Set<String>()
+        var sameGame: [String] = []
+        var others: [String] = []
+        for record in sorted where !record.name.isEmpty {
+            guard seen.insert(record.name).inserted else { continue }
+            if record.game == game.rawValue {
+                sameGame.append(record.name)
+            } else {
+                others.append(record.name)
+            }
+        }
+        return Array((sameGame + others).prefix(12))
+    }
+
+    /// その作品で最後に記録したバナー（前回バナーの記憶）。
+    func lastBanner(for game: GachaGame) -> GachaBanner {
+        let latest = data.records
+            .filter { $0.game == game.rawValue }
+            .max { $0.createdAt < $1.createdAt }
+        return latest.flatMap { GachaBanner(rawValue: $0.banner) } ?? .char
+    }
+
+    /// 最後に記録した作品。新規記録の初期値に使う。
+    var lastGame: GachaGame {
+        let latest = data.records.max { $0.createdAt < $1.createdAt }
+        return latest.flatMap { GachaGame(rawValue: $0.game) } ?? .genshin
+    }
+
     /// 読み込みはWeb版と同じく現在の記録と置き換える。
     func replace(with other: GachaData) {
         data = other
@@ -206,6 +246,7 @@ final class GachaStore: ObservableObject {
 
 struct GachaView: View {
     @EnvironmentObject private var store: GachaStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var filter: GachaGame? = nil
     @State private var showingAdd = false
     @State private var editing: GachaRecord? = nil
@@ -213,6 +254,14 @@ struct GachaView: View {
     @State private var showingImporter = false
     @State private var pendingImport: GachaData? = nil
     @State private var message: String? = nil
+    @State private var undo: UndoState? = nil
+    @State private var undoTask: Task<Void, Never>? = nil
+
+    /// 削除やカウンタ初期化の取り消し。確認ダイアログより取り消しを優先する。
+    struct UndoState {
+        let message: String
+        let action: () -> Void
+    }
 
     private var visibleRecords: [GachaRecord] {
         guard let filter else { return store.data.records }
@@ -254,9 +303,7 @@ struct GachaView: View {
 
                 Section("履歴") {
                     if visibleRecords.isEmpty {
-                        Text("まだ記録がありません。下の「記録する」から追加できます。")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        emptyHistory
                     }
                     ForEach(visibleRecords) { record in
                         Button {
@@ -265,10 +312,21 @@ struct GachaView: View {
                             recordRow(record)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                editing = record
+                            } label: {
+                                Label("記録を編集", systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                deleteRecords([record])
+                            } label: {
+                                Label("記録を削除", systemImage: "trash")
+                            }
+                        }
                     }
                     .onDelete { offsets in
-                        let ids = Set(offsets.map { visibleRecords[$0].id })
-                        store.delete(ids: ids)
+                        deleteRecords(offsets.map { visibleRecords[$0] })
                     }
                 }
 
@@ -287,12 +345,12 @@ struct GachaView: View {
                         Button {
                             exportJSON()
                         } label: {
-                            Label("JSON書き出し", systemImage: "square.and.arrow.up")
+                            Label("JSONを書き出す", systemImage: "square.and.arrow.up")
                         }
                         Button {
                             showingImporter = true
                         } label: {
-                            Label("JSON読み込み", systemImage: "square.and.arrow.down")
+                            Label("JSONを読み込む", systemImage: "square.and.arrow.down")
                         }
                     } label: {
                         Label("入出力", systemImage: "ellipsis.circle")
@@ -300,14 +358,40 @@ struct GachaView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button {
-                    showingAdd = true
-                } label: {
-                    Label("記録する", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
+                VStack(spacing: Theme.spaceS) {
+                    if let undo {
+                        HStack(spacing: Theme.spaceM) {
+                            Text(undo.message)
+                                .font(.subheadline)
+                                .lineLimit(2)
+                            Spacer()
+                            Button("取り消す") {
+                                undoTask?.cancel()
+                                undo.action()
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    self.undo = nil
+                                }
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: 44)
+                        }
+                        .padding(.horizontal, Theme.spaceM)
+                        .background(Theme.cardBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Theme.line, lineWidth: 1)
+                        )
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    Button {
+                        showingAdd = true
+                    } label: {
+                        Label("履歴に記録", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .primaryButton()
                 }
-                .primaryButton()
                 .padding(.horizontal, Theme.spaceL)
                 .padding(.bottom, Theme.spaceS)
             }
@@ -331,7 +415,7 @@ struct GachaView: View {
                 get: { pendingImport != nil },
                 set: { if !$0 { pendingImport = nil } }
             )) {
-                Button("置き換える", role: .destructive) {
+                Button("記録を置き換える", role: .destructive) {
                     if let pendingImport {
                         store.replace(with: pendingImport)
                         message = "\(pendingImport.records.count)件を取り込みました。"
@@ -346,49 +430,132 @@ struct GachaView: View {
                 get: { message != nil },
                 set: { if !$0 { message = nil } }
             )) {
-                Button("OK", role: .cancel) {}
+                Button("閉じる", role: .cancel) {}
             } message: {
                 Text(message ?? "")
             }
         }
     }
 
+    @ViewBuilder
+    private var emptyHistory: some View {
+        if store.data.records.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.spaceS) {
+                Text("まだ記録がありません。引いた結果を入れると、天井カウンタと集計が始まります。")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("最初の記録を入れる") { showingAdd = true }
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Theme.spaceS) {
+                Text("この作品の記録はまだありません。")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("すべての作品を表示") { filter = nil }
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func deleteRecords(_ records: [GachaRecord]) {
+        guard !records.isEmpty else { return }
+        store.delete(ids: Set(records.map(\.id)))
+        let text = records.count == 1
+            ? "「\(records[0].name)」の記録を削除しました"
+            : "\(records.count)件の記録を削除しました"
+        showUndo(message: text) { store.restore(records) }
+    }
+
+    private func showUndo(message: String, action: @escaping () -> Void) {
+        undoTask?.cancel()
+        withAnimation(.easeOut(duration: 0.2)) {
+            undo = UndoState(message: message, action: action)
+        }
+        undoTask = Task {
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { undo = nil }
+        }
+    }
+
     private func counterRow(game: GachaGame, banner: GachaBanner) -> some View {
         let value = store.counter(game: game, banner: banner)
         let guaranteed = store.isGuaranteedNext(game: game, banner: banner)
-        return HStack(spacing: Theme.spaceM) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(filter == nil ? "\(game.shortLabel)・\(banner.label(for: game))"
-                                    : banner.label(for: game))
-                    .font(.subheadline.weight(.medium))
-                if guaranteed {
-                    Text("次は確定")
-                        .font(.caption)
-                        .foregroundStyle(Theme.accent)
+        let title = filter == nil ? "\(game.shortLabel) \(banner.label(for: game))"
+                                  : banner.label(for: game)
+        // 大きな文字サイズでは横一列に収まらないので、操作を次の行へ回す
+        return Group {
+            if dynamicTypeSize >= .accessibility1 {
+                VStack(alignment: .leading, spacing: Theme.spaceS) {
+                    counterLabel(title: title, guaranteed: guaranteed)
+                    counterControls(game: game, banner: banner, value: value, title: title)
+                }
+            } else {
+                HStack(spacing: Theme.spaceM) {
+                    counterLabel(title: title, guaranteed: guaranteed)
+                    Spacer()
+                    counterControls(game: game, banner: banner, value: value, title: title)
                 }
             }
-            Spacer()
-            Text("\(value)連目")
-                .font(.subheadline)
-                .monospacedDigit()
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func counterLabel(title: String, guaranteed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+            if guaranteed {
+                Text("次は確定")
+                    .font(.caption)
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+    }
+
+    private func counterControls(game: GachaGame, banner: GachaBanner,
+                                 value: Int, title: String) -> some View {
+        HStack(spacing: Theme.spaceS) {
+            // 数字だけ大きく、単位は小さく添える（太さではなく大きさの差で強弱）
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("\(value)")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                Text("連目")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title)は\(value)連目")
             Button("+1") {
                 store.setCounter(value + 1, game: game, banner: banner)
             }
             .buttonStyle(.bordered)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityLabel("\(title)のカウンタを1増やす")
             Button("+10") {
                 store.setCounter(value + 10, game: game, banner: banner)
             }
             .buttonStyle(.bordered)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityLabel("\(title)のカウンタを10増やす")
             Menu {
-                Button("0に戻す", role: .destructive) {
+                Button("連数を0に戻す", role: .destructive) {
                     store.setCounter(0, game: game, banner: banner)
+                    showUndo(message: "\(title)の連数を0に戻しました") {
+                        store.setCounter(value, game: game, banner: banner)
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .accessibilityLabel("カウンタの操作")
+            .accessibilityLabel("\(title)のカウンタの操作")
         }
-        .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -416,7 +583,7 @@ struct GachaView: View {
         let rarityLabel = record.rarity == "top" ? game?.topLabel : game?.secondLabel
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
-                Text(record.name).font(.subheadline.weight(.medium))
+                Text(record.name).font(.body.weight(.medium))
                 if let rarityLabel {
                     Text(rarityLabel)
                         .font(.caption)
@@ -424,7 +591,7 @@ struct GachaView: View {
                 }
                 if record.lost {
                     Text("すり抜け")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(Theme.accent)
                 }
                 Spacer()
@@ -432,9 +599,9 @@ struct GachaView: View {
                     .font(.subheadline)
                     .monospacedDigit()
             }
-            Text("\(Format.dateOnly.string(from: record.dateValue)) ・ \(game?.shortLabel ?? record.game)"
-                 + " ・ \(banner?.label(for: game ?? .genshin) ?? record.banner)"
-                 + (record.memo.isEmpty ? "" : " ・ \(record.memo)"))
+            Text("\(Format.dateOnly.string(from: record.dateValue))  \(game?.shortLabel ?? record.game)"
+                 + "  \(banner?.label(for: game ?? .genshin) ?? record.banner)"
+                 + (record.memo.isEmpty ? "" : "  \(record.memo)"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -446,7 +613,10 @@ struct GachaView: View {
         var out = store.data
         out.exportedAt = ISO8601DateFormatter().string(from: Date())
         guard let data = DocStore.encodeJSON(out),
-              let url = DocStore.tempFile(name: "gacha-history.json", data: data) else { return }
+              let url = DocStore.tempFile(name: "gacha-history.json", data: data) else {
+            message = "書き出せませんでした。もう一度お試しください。"
+            return
+        }
         shareItem = ShareItem(url: url)
     }
 
@@ -457,10 +627,10 @@ struct GachaView: View {
                 let data = try readScopedData(url)
                 pendingImport = try GachaImport.decode(data)
             } catch {
-                message = "読み込めませんでした: \(error.localizedDescription)"
+                message = "読み込めませんでした。ガチャ履歴メモかWeb版で書き出したJSONか確かめて、もう一度選んでください。"
             }
-        case .failure(let error):
-            message = error.localizedDescription
+        case .failure:
+            message = "ファイルを開けませんでした。もう一度選んでください。"
         }
     }
 }
@@ -559,20 +729,31 @@ struct GachaEditView: View {
         self.record = record
         self.store = store
         self.onSave = onSave
-        let game = record.flatMap { GachaGame(rawValue: $0.game) } ?? .genshin
+        // 新規記録は、前回記録した作品とその作品の前回バナーから始める
+        let game = record.flatMap { GachaGame(rawValue: $0.game) } ?? store.lastGame
+        let banner = record.flatMap { GachaBanner(rawValue: $0.banner) }
+            ?? store.lastBanner(for: game)
         _game = State(initialValue: game)
-        _banner = State(initialValue: record.flatMap { GachaBanner(rawValue: $0.banner) } ?? .char)
+        _banner = State(initialValue: banner)
         _rarityTop = State(initialValue: record?.rarity != "second")
         _date = State(initialValue: record?.dateValue ?? Date())
         _name = State(initialValue: record?.name ?? "")
         _pulls = State(initialValue: record?.pulls
-                       ?? max(1, store.counter(game: game, banner: .char)))
+                       ?? max(1, store.counter(game: game, banner: banner)))
         _lost = State(initialValue: record?.lost ?? false)
         _memo = State(initialValue: record?.memo ?? "")
     }
 
     private var canLose: Bool {
         rarityTop && banner != .standard
+    }
+
+    /// 入力中の文字に合う過去の名前。空のときは直近の候補を出す。
+    private var nameSuggestions: [String] {
+        let query = name.trimmingCharacters(in: .whitespaces)
+        let all = store.suggestedNames(for: game)
+        let matched = query.isEmpty ? all : all.filter { $0.contains(query) && $0 != query }
+        return Array(matched.prefix(8))
     }
 
     var body: some View {
@@ -596,6 +777,25 @@ struct GachaEditView: View {
                 }
                 Section {
                     TextField("名前（キャラ・武器など）", text: $name)
+                        .submitLabel(.next)
+                    if !nameSuggestions.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Theme.spaceS) {
+                                ForEach(nameSuggestions, id: \.self) { suggestion in
+                                    Button(suggestion) { name = suggestion }
+                                        .font(.subheadline)
+                                        .padding(.horizontal, Theme.spaceM)
+                                        .frame(minHeight: 44)
+                                        .overlay(
+                                            Capsule().strokeBorder(Theme.line, lineWidth: 1)
+                                        )
+                                        .accessibilityLabel("名前を\(suggestion)にする")
+                                }
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 4, leading: Theme.spaceM,
+                                                  bottom: 4, trailing: Theme.spaceM))
+                    }
                     Stepper(value: $pulls, in: 1...999) {
                         HStack {
                             Text("出るまでの連数")
@@ -612,7 +812,17 @@ struct GachaEditView: View {
                     Toggle("すり抜けた", isOn: $lost)
                         .tint(Theme.accent)
                         .disabled(!canLose)
-                    TextField("メモ", text: $memo)
+                    if !canLose {
+                        Text("すり抜けは、限定バナーで最高レアが出たときだけ記録できます。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    TextField("メモ（任意）", text: $memo)
+                        .submitLabel(.done)
+                } footer: {
+                    if name.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Text("名前を入れると保存できます。")
+                    }
                 }
                 if record != nil {
                     Section {
@@ -622,14 +832,19 @@ struct GachaEditView: View {
                     }
                 }
             }
-            .navigationTitle(record == nil ? "記録する" : "記録を編集")
+            .onChange(of: game) { _, newGame in
+                guard record == nil else { return }
+                banner = store.lastBanner(for: newGame)
+                pulls = max(1, store.counter(game: newGame, banner: banner))
+            }
+            .navigationTitle(record == nil ? "引いた結果を記録" : "記録を編集")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button(record == nil ? "履歴に記録" : "記録を更新") {
                         onSave(GachaRecord(
                             id: record?.id ?? UUID().uuidString,
                             date: Format.dayKey.string(from: date),

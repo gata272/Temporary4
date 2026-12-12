@@ -67,6 +67,7 @@ struct InfoRow: View {
             Text(label).foregroundStyle(.secondary)
             Spacer()
             Text(value)
+                .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
         }
