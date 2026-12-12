@@ -26,8 +26,8 @@
     --glass-shadow:0 12px 32px rgb(0 0 0 / .45),0 2px 8px rgb(0 0 0 / .3); }
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overscroll-behavior-y:none}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
   line-height:1.7;font-size:16px;-webkit-font-smoothing:antialiased}
 /* 静かな色の気配。ガラス部品がこの上を通るときにだけ質感が出る */
@@ -43,11 +43,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .wrap{max-width:720px;margin:0 auto;padding:40px 24px 128px}
 section{margin-top:40px;scroll-margin-top:24px}
 header{border-bottom:2px solid var(--ink);padding-bottom:24px}
-h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:36px;line-height:1.25;
+h1{text-wrap:balance;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:36px;line-height:1.25;
   margin:0;font-weight:600;letter-spacing:-.01em}
-.lede{color:var(--muted);margin:16px 0 0;max-width:36em}
+.lede{color:var(--muted);margin:16px 0 0;max-width:36em;text-wrap:pretty}
 section>h2{font-size:17px;font-weight:600;margin:0 0 4px;display:flex;align-items:baseline;gap:16px}
-section>h2 .sub{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:.08em}
+section>h2 .sub{font-size:13px;color:var(--muted);font-weight:400}
 .hint{color:var(--muted);font-size:13px;margin:0 0 16px}
 
 /* counters: 数字が主役。強弱は大きさで、太さは600まで */
@@ -58,7 +58,7 @@ section>h2 .sub{font-size:12px;color:var(--muted);font-weight:400;letter-spacing
   padding:8px 0;border-bottom:1px solid var(--line)}
 .counter-row:last-child{border-bottom:none}
 .banner-label{font-size:14px;color:var(--muted)}
-.badge{display:inline-block;font-size:11px;letter-spacing:.06em;color:var(--accent);
+.badge{display:inline-block;font-size:12px;color:var(--accent);
   background:rgb(199 62 29 / .08);border:1px solid rgb(199 62 29 / .35);
   border-radius:999px;padding:0 8px;margin-left:8px;line-height:1.6;vertical-align:2px}
 @media (prefers-color-scheme:dark){ .badge{background:rgb(224 90 53 / .12);border-color:rgb(224 90 53 / .4)} }
@@ -91,10 +91,10 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .field{display:flex;flex-direction:column;gap:8px}
 .field.wide{grid-column:1/-1}
 label{font-size:13px;color:var(--muted)}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--surface-2);
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);
   border:1px solid transparent;border-radius:12px;min-height:48px;padding:8px 16px;width:100%;
   transition:background .2s var(--ease),border-color .2s var(--ease)}
-textarea{min-height:48px;resize:vertical}
+textarea{min-height:48px;resize:vertical;overscroll-behavior:contain}
 input::placeholder,textarea::placeholder{color:var(--ink-3)}
 input:focus,select:focus,textarea:focus{outline:none;background:var(--surface);border-color:var(--accent)}
 .pulls-row{display:flex;gap:8px}
@@ -149,17 +149,50 @@ input:focus,select:focus,textarea:focus{outline:none;background:var(--surface);b
     inset 0 1px 0 rgb(255 255 255 / .14)}
 }
 .record{display:grid;grid-template-columns:1fr auto;gap:8px 24px;
-  padding:16px 8px;border-bottom:1px solid var(--line);border-radius:12px;
+  padding:16px 0;border-bottom:1px solid var(--line);border-radius:12px;
   transition:background .15s var(--ease)}
 .record:active{background:var(--surface-2)}
 .record .head{font-size:13px;color:var(--muted)}
-.record .name{font-size:17px;font-weight:600;line-height:1.4}
+.record .name{font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:break-word}
 .record .name .rarity{color:var(--accent);font-size:13px;font-weight:500;
   margin-left:8px;letter-spacing:.04em}
 .record .detail{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .record .memo{font-size:14px;white-space:pre-wrap;word-break:break-word}
 .record .ops{display:flex;flex-direction:column;gap:8px}
-.empty{color:var(--muted);padding:24px 0;text-align:center;font-size:14px}
+.empty{color:var(--muted);padding:24px 0;font-size:14px}
+.empty p{margin:0 0 16px}
+@media (hover:hover){button:hover{border-color:var(--ink)} .dock a:hover{background:var(--surface-2)} .dock a.main:hover{background:rgb(199 62 29 / .92)}}
+/* 削除の取り消しバー: ドックの上に浮く */
+.undo{position:fixed;left:16px;right:16px;max-width:480px;margin-inline:auto;z-index:41;
+  bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;
+  padding:8px 8px 8px 24px;border-radius:999px;background:var(--ink);color:var(--bg);
+  box-shadow:var(--glass-shadow);font-size:14px;
+  opacity:0;transform:translateY(8px);pointer-events:none;
+  transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.undo.open{opacity:1;transform:none;pointer-events:auto}
+.undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undo button{background:transparent;border:0;color:inherit;font-weight:600;min-height:44px}
+.undo button:active{border-color:transparent}
+
+/* 削除の取り消し */
+let undoTimer = null, undoAction = null;
+function showUndo(text, action) {
+  undoAction = action;
+  $("undo-text").textContent = text;
+  $("undo").classList.add("open");
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 8000);
+}
+function hideUndo() {
+  undoAction = null;
+  $("undo").classList.remove("open");
+  clearTimeout(undoTimer);
+}
+$("undo-btn").addEventListener("click", () => {
+  const action = undoAction;
+  hideUndo();
+  if (action) action();
+});
 
 /* data */
 .data-btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -230,7 +263,7 @@ footer p{margin:0 0 8px}
 </section>
 
 <section id="sec-form" aria-labelledby="h-form">
-  <h2 id="h-form">記録する</h2>
+  <h2 id="h-form">引いた結果を記録</h2>
   <p class="hint">連数は、その最高レアが出るまでに引いた数です。カウンタに数字が入っていれば、その値を提案します。</p>
   <div class="editing-note" id="editing-note">記録を編集中です。保存してもカウンタは自動では変わりません（必要なら手動で直してください）。</div>
   <form id="record-form">
@@ -252,7 +285,7 @@ footer p{margin:0 0 8px}
     </div>
     <div class="field wide">
       <label for="f-name">引いた名前</label>
-      <input type="text" id="f-name" placeholder="例：キャラクター名" autocomplete="off" list="name-suggestions" required>
+      <input type="text" id="f-name" placeholder="例：キャラクター名" autocomplete="off" enterkeyhint="next" list="name-suggestions" required>
       <datalist id="name-suggestions"></datalist>
     </div>
     <div class="field">
@@ -268,10 +301,10 @@ footer p{margin:0 0 8px}
     </div>
     <div class="field wide">
       <label for="f-memo">メモ（任意）</label>
-      <textarea id="f-memo" rows="2" placeholder="例：復刻で確保。あと1凸したい"></textarea>
+      <textarea id="f-memo" rows="2" enterkeyhint="done" placeholder="例：復刻で確保。あと1凸したい"></textarea>
     </div>
     <div class="form-actions">
-      <button type="submit" class="primary" id="submit-btn">記録する</button>
+      <button type="submit" class="primary" id="submit-btn">履歴に記録</button>
       <button type="button" id="cancel-edit" hidden>編集をやめる</button>
     </div>
   </form>
@@ -332,9 +365,11 @@ footer p{margin:0 0 8px}
 </footer>
 </div>
 
+<div class="undo" id="undo" role="status"><span id="undo-text"></span><button type="button" id="undo-btn">取り消す</button></div>
+
 <nav class="dock" aria-label="移動">
   <a href="#sec-counters">カウンタ</a>
-  <a href="#sec-form" class="main">記録する</a>
+  <a href="#sec-form" class="main">履歴に記録</a>
   <a href="#sec-history">履歴</a>
 </nav>
 
@@ -518,15 +553,15 @@ function renderCounters() {
         + (guaranteed ? '<span class="badge">次は確定</span>' : "") + "</span>"
         + '<span class="counter-num">' + state.counters[key] + "<small>連目</small></span>"
         + '<span class="counter-btns">'
-        + '<button type="button" class="small" data-add="10" data-key="' + key + '">＋10</button>'
-        + '<button type="button" class="small" data-add="1" data-key="' + key + '">＋1</button>'
-        + '<button type="button" class="small" data-manual="' + key + '">修正</button>'
+        + '<button type="button" class="small" data-add="10" data-key="' + key + '" aria-label="' + esc(g.name) + ' ' + esc(b.label(g)) + 'のカウンタに10連足す">＋10</button>'
+        + '<button type="button" class="small" data-add="1" data-key="' + key + '" aria-label="' + esc(g.name) + ' ' + esc(b.label(g)) + 'のカウンタに1連足す">＋1</button>'
+        + '<button type="button" class="small" data-manual="' + key + '" aria-label="' + esc(g.name) + ' ' + esc(b.label(g)) + 'の連数を修正">修正</button>'
         + "</span></div>"
         + '<div class="manual-row" id="manual-' + key.replace(":", "-") + '">'
         + '<label for="manual-input-' + key.replace(":", "-") + '">現在の連数</label>'
         + '<input type="number" min="0" max="999" step="1" inputmode="numeric"'
         + ' id="manual-input-' + key.replace(":", "-") + '" value="' + state.counters[key] + '">'
-        + '<button type="button" class="small" data-manual-save="' + key + '">保存</button>'
+        + '<button type="button" class="small" data-manual-save="' + key + '">連数を保存</button>'
         + '<button type="button" class="small" data-manual-zero="' + key + '">0に戻す</button>'
         + "</div>";
     }).join("");
@@ -652,7 +687,7 @@ function resetForm() {
   editingId = null;
   $("editing-note").classList.remove("open");
   $("cancel-edit").hidden = true;
-  $("submit-btn").textContent = "記録する";
+  $("submit-btn").textContent = "履歴に記録";
   $("f-date").value = todayStr();
   $("f-name").value = "";
   $("f-memo").value = "";
@@ -678,9 +713,15 @@ function onSubmit(ev) {
     createdAt: Date.now(),
   };
   if (!isValidRecord(record)) {
-    setMsg("form-msg", "日付・名前・連数（1〜999）を確認してください。", true);
+    const bad = !record.date ? ["f-date", "日付を入れてください。"]
+      : !record.name ? ["f-name", "引いた名前を入れてください。"]
+      : ["f-pulls", "連数は1〜999で入れてください。"];
+    setMsg("form-msg", bad[1], true);
+    $(bad[0]).setAttribute("aria-invalid", "true");
+    $(bad[0]).focus();
     return;
   }
+  ["f-date", "f-name", "f-pulls"].forEach((id) => $(id).removeAttribute("aria-invalid"));
   if (editingId) {
     const idx = state.records.findIndex((r) => r.id === editingId);
     if (idx >= 0) {
@@ -717,7 +758,7 @@ function startEdit(id) {
   $("f-memo").value = r.memo || "";
   $("editing-note").classList.add("open");
   $("cancel-edit").hidden = false;
-  $("submit-btn").textContent = "更新する";
+  $("submit-btn").textContent = "記録を更新";
   setMsg("form-msg", "");
   $("h-form").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -753,7 +794,23 @@ function renderHistory() {
     .filter((r) => filterGame === "all" || r.game === filterGame)
     .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : b.createdAt - a.createdAt));
   if (!list.length) {
-    $("history").innerHTML = '<p class="empty">まだ記録がありません。引いたら上のフォームから残してください。</p>';
+    $("history").innerHTML = state.records.length
+      ? '<div class="empty"><p>この作品の記録はまだありません。</p>'
+        + '<button type="button" class="small" data-empty-all>すべての作品を表示</button></div>'
+      : '<div class="empty"><p>まだ記録がありません。引いた結果を1件残すと、カウンタと集計が動き始めます。</p>'
+        + '<button type="button" class="small" data-empty-form>最初の記録を入れる</button></div>';
+    const allBtn = $("history").querySelector("[data-empty-all]");
+    if (allBtn) allBtn.addEventListener("click", () => {
+      filterGame = "all";
+      $("filters").querySelectorAll("[data-filter]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === "all")));
+      renderHistory();
+    });
+    const formBtn = $("history").querySelector("[data-empty-form]");
+    if (formBtn) formBtn.addEventListener("click", () => {
+      $("sec-form").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("f-name").focus({ preventScroll: true });
+    });
     return;
   }
   $("history").innerHTML = list.map((r) => {
@@ -771,19 +828,24 @@ function renderHistory() {
       + (tags.length ? " ・ " + tags.join(" ・ ") : "") + "</div>"
       + (r.memo ? '<div class="memo">' + esc(r.memo) + "</div>" : "")
       + '</div><div class="ops">'
-      + '<button type="button" class="small" data-edit="' + r.id + '">編集</button>'
-      + '<button type="button" class="small danger" data-del="' + r.id + '">削除</button>'
+      + '<button type="button" class="small" data-edit="' + r.id + '" aria-label="' + esc(r.name) + 'の記録を編集">編集</button>'
+      + '<button type="button" class="small danger" data-del="' + r.id + '" aria-label="' + esc(r.name) + 'の記録を削除">削除</button>'
       + "</div></article>";
   }).join("");
   $("history").querySelectorAll("[data-edit]").forEach((btn) =>
     btn.addEventListener("click", () => startEdit(btn.getAttribute("data-edit"))));
   $("history").querySelectorAll("[data-del]").forEach((btn) =>
     btn.addEventListener("click", () => {
-      const r = state.records.find((x) => x.id === btn.getAttribute("data-del"));
-      if (!r || !confirm("「" + r.name + "」の記録を削除しますか？")) return;
-      state.records = state.records.filter((x) => x.id !== r.id);
-      if (editingId === r.id) resetForm();
+      const idx = state.records.findIndex((x) => x.id === btn.getAttribute("data-del"));
+      if (idx < 0) return;
+      const removed = state.records[idx];
+      state.records.splice(idx, 1);
+      if (editingId === removed.id) resetForm();
       save(); renderAll();
+      showUndo("「" + removed.name + "」の記録を削除しました", () => {
+        state.records.splice(Math.min(idx, state.records.length), 0, removed);
+        save(); renderAll();
+      });
     }));
 }
 function renderAll() {
@@ -855,6 +917,10 @@ fillSelects();
 resetForm();
 renderAll();
 $("record-form").addEventListener("submit", onSubmit);
+/* 日本語入力の変換確定Enterで送信しない */
+$("record-form").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && (ev.isComposing || ev.keyCode === 229)) ev.preventDefault();
+});
 $("cancel-edit").addEventListener("click", () => { resetForm(); setMsg("form-msg", ""); });
 $("f-game").addEventListener("change", () => {
   syncBannerAndRarity();
