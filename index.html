@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ガチャ履歴メモ — 仮設工房</title>
+<meta name="description" content="原神・崩壊：スターレイル・ゼンレスゾーンゼロのガチャ履歴と天井カウンタを、この端末の中だけで記録するメモ。">
+<style>
+:root{
+  --bg:#faf8f4; --surface:#ffffff; --ink:#1c1a17; --muted:#6f6a61;
+  --line:#e3ded3; --accent:#c73e1d; --accent-ink:#ffffff; --soft:#f1ede3;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#16140f; --surface:#201d17; --ink:#f0ece2; --muted:#a39c8d;
+    --line:#37332a; --accent:#e05a35; --soft:#2a261e; }
+}
+:root{
+  --glass-bg:rgba(255,255,255,.55); --glass-border:rgba(28,26,23,.10);
+  --glass-hi:inset 0 1px 0 rgba(255,255,255,.55);
+  --glass-shadow:0 12px 32px rgba(28,26,23,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --glass-bg:rgba(42,38,30,.55); --glass-border:rgba(240,236,226,.14);
+    --glass-hi:inset 0 1px 0 rgba(255,255,255,.14);
+    --glass-shadow:0 12px 32px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);
+  background:
+    radial-gradient(560px 380px at 85% -60px, rgba(199,62,29,.07), transparent 70%),
+    radial-gradient(640px 460px at -120px 55%, rgba(199,62,29,.05), transparent 70%),
+    var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  line-height:1.7;font-size:16px}
+.wrap{max-width:720px;margin:0 auto;padding:40px 24px 128px}
+section{scroll-margin-top:24px}
+header{border-bottom:2px solid var(--ink);padding-bottom:24px}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:36px;line-height:1.25;margin:0;font-weight:700}
+.lede{color:var(--muted);margin:16px 0 0;max-width:36em}
+section{margin-top:40px}
+section>h2{font-size:18px;margin:0 0 4px;display:flex;align-items:baseline;gap:16px}
+section>h2 .sub{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:.08em}
+.hint{color:var(--muted);font-size:13px;margin:0 0 16px}
+
+/* counters */
+.game-block{border-top:1px solid var(--line);padding:16px 0 8px}
+.game-block:first-of-type{border-top:none;padding-top:8px}
+.game-name{font-weight:700;font-size:15px;margin:0 0 8px}
+.counter-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:16px;
+  padding:8px 0;border-bottom:1px dotted var(--line)}
+.counter-row:last-child{border-bottom:none}
+.banner-label{font-size:14px;color:var(--muted)}
+.badge{display:inline-block;font-size:11px;letter-spacing:.06em;color:var(--accent);
+  border:1px solid var(--accent);border-radius:999px;padding:0 8px;margin-left:8px;line-height:1.6;vertical-align:2px}
+.counter-num{font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:right;min-width:2.2em}
+.counter-num small{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.counter-btns{display:flex;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease}
+button:active{border-color:var(--ink);transform:scale(.97)}
+button.primary{background:rgba(199,62,29,.88);border-color:rgba(199,62,29,.35);
+  color:var(--accent-ink);font-weight:700;border-radius:16px;
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:var(--glass-hi),0 8px 24px rgba(199,62,29,.28)}
+@media (prefers-color-scheme:dark){
+  button.primary{background:rgba(224,90,53,.88);border-color:rgba(224,90,53,.35)}
+}
+button.small{min-height:44px;padding:8px 12px;font-size:14px}
+button.danger{color:var(--accent)}
+button[disabled]{opacity:.4;cursor:default}
+.manual-row{display:none;gap:8px;align-items:center;padding:8px 0 16px}
+.manual-row.open{display:flex}
+.manual-row input{width:96px}
+
+/* form */
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.wide{grid-column:1/-1}
+label{font-size:13px;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+textarea{min-height:44px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.pulls-row{display:flex;gap:8px}
+.pulls-row input{flex:1}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
+.check input{width:22px;height:22px;min-height:22px;accent-color:var(--accent)}
+.form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.form-actions .primary{flex:1}
+.editing-note{display:none;border:1px solid var(--glass-border);border-radius:16px;
+  padding:8px 16px;margin-bottom:16px;font-size:14px;color:var(--accent);
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:var(--glass-hi),var(--glass-shadow)}
+.editing-note.open{display:block}
+.msg{font-size:14px;color:var(--muted);min-height:1.7em;margin:8px 0 0}
+.msg.err{color:var(--accent)}
+
+/* stats */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:16px 8px;text-align:center;border-left:1px dotted var(--line)}
+.stat:first-child{border-left:none}
+.stat .v{font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .k{font-size:12px;color:var(--muted);margin-top:4px}
+.totals{margin:16px 0 0;padding:0;list-style:none}
+.totals li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dotted var(--line);font-size:14px}
+.totals li:last-child{border-bottom:none}
+.totals b{font-variant-numeric:tabular-nums}
+.hist{margin-top:24px}
+.hist h3{font-size:13px;color:var(--muted);font-weight:400;margin:0 0 8px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:96px;border-bottom:1px solid var(--line)}
+.bar-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bar{background:var(--accent);min-height:0;width:100%}
+.bar-col .n{text-align:center;font-size:11px;color:var(--muted);line-height:1.4}
+.bar-labels{display:flex;gap:4px;margin-top:4px}
+.bar-labels span{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+
+/* history */
+.filters{display:inline-flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;padding:4px;
+  border-radius:999px;background:var(--glass-bg);border:1px solid var(--glass-border);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:var(--glass-hi),var(--glass-shadow)}
+.filters button{border:none;background:transparent;border-radius:999px;min-height:44px}
+.filters button[aria-pressed="true"]{background:var(--surface);color:var(--ink);
+  box-shadow:0 2px 10px rgba(28,26,23,.12)}
+.record{display:grid;grid-template-columns:1fr auto;gap:8px 16px;
+  padding:16px 0;border-bottom:1px solid var(--line)}
+.record .head{font-size:13px;color:var(--muted)}
+.record .name{font-size:18px;font-weight:700;line-height:1.4}
+.record .name .rarity{color:var(--accent);font-size:13px;margin-left:8px;letter-spacing:.04em}
+.record .detail{font-size:14px;color:var(--muted)}
+.record .memo{font-size:14px;white-space:pre-wrap;word-break:break-word}
+.record .ops{display:flex;flex-direction:column;gap:8px}
+.empty{color:var(--muted);padding:24px 0;text-align:center;font-size:14px}
+
+/* data */
+.data-btns{display:flex;gap:8px;flex-wrap:wrap}
+#import-paste{display:none;margin-top:16px}
+#import-paste.open{display:block}
+footer{margin-top:40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:0 0 8px}
+.dock{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;
+  display:flex;gap:4px;padding:6px;border-radius:28px;
+  background:var(--glass-bg);border:1px solid var(--glass-border);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:var(--glass-hi),var(--glass-shadow)}
+.dock a{display:flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;
+  color:var(--ink);text-decoration:none;font-size:14px;
+  transition:transform .18s ease,background .18s ease}
+.dock a:active{transform:scale(.97)}
+.dock a.main{background:rgba(199,62,29,.9);color:var(--accent-ink);font-weight:700;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+@media (prefers-color-scheme:dark){ .dock a.main{background:rgba(224,90,53,.9)} }
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;scroll-behavior:auto !important}
+}
+@media (max-width:560px){
+  .wrap{padding:24px 16px 48px}
+  h1{font-size:30px}
+  form{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(3){border-left:none}
+  .stat{border-top:1px dotted var(--line)}
+  .stat:nth-child(-n+2){border-top:none}
+  .counter-row{grid-template-columns:1fr auto;gap:8px 16px}
+  .counter-btns{grid-column:1/-1}
+  .counter-btns button{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ガチャ履歴メモ</h1>
+  <p class="lede">引いた記録と、いま何連目かを置いておく場所です。確率の計算はしません。記録はこの端末の中だけに保存されます。</p>
+</header>
+
+<section id="sec-counters" aria-labelledby="h-counters">
+  <h2 id="h-counters">いま何連目か <span class="sub">天井カウンタ</span></h2>
+  <p class="hint">最高レアを記録すると自動で0に戻ります。引いた分は＋10／＋1で足してください。「次は確定」は、直前の限定がすり抜けだった場合に付きます。</p>
+  <div id="counters"></div>
+</section>
+
+<section id="sec-form" aria-labelledby="h-form">
+  <h2 id="h-form">記録する</h2>
+  <p class="hint">連数は、その最高レアが出るまでに引いた数です。カウンタに数字が入っていれば、その値を提案します。</p>
+  <div class="editing-note" id="editing-note">記録を編集中です。保存してもカウンタは自動では変わりません（必要なら手動で直してください）。</div>
+  <form id="record-form">
+    <div class="field">
+      <label for="f-date">日付</label>
+      <input type="date" id="f-date" required>
+    </div>
+    <div class="field">
+      <label for="f-game">作品</label>
+      <select id="f-game"></select>
+    </div>
+    <div class="field">
+      <label for="f-banner">バナー種別</label>
+      <select id="f-banner"></select>
+    </div>
+    <div class="field">
+      <label for="f-rarity">レアリティ</label>
+      <select id="f-rarity"></select>
+    </div>
+    <div class="field wide">
+      <label for="f-name">引いた名前</label>
+      <input type="text" id="f-name" placeholder="例：キャラクター名" autocomplete="off" required>
+    </div>
+    <div class="field">
+      <label for="f-pulls">そこまでの連数</label>
+      <div class="pulls-row">
+        <input type="number" id="f-pulls" min="1" max="999" step="1" inputmode="numeric" required>
+        <button type="button" class="small" id="pulls-plus10">＋10</button>
+      </div>
+    </div>
+    <div class="field">
+      <label aria-hidden="true">&nbsp;</label>
+      <label class="check"><input type="checkbox" id="f-lost"> すり抜けだった</label>
+    </div>
+    <div class="field wide">
+      <label for="f-memo">メモ（任意）</label>
+      <textarea id="f-memo" rows="2" placeholder="例：復刻で確保。あと1凸したい"></textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="primary" id="submit-btn">記録する</button>
+      <button type="button" id="cancel-edit" hidden>編集をやめる</button>
+    </div>
+  </form>
+  <p class="msg" id="form-msg" role="status"></p>
+</section>
+
+<section aria-labelledby="h-stats">
+  <h2 id="h-stats">かんたんな集計</h2>
+  <p class="hint">最高レアの記録だけから計算しています。</p>
+  <div class="stat-grid">
+    <div class="stat"><div class="v" id="st-avg">—</div><div class="k">平均連数</div></div>
+    <div class="stat"><div class="v" id="st-min">—</div><div class="k">最速</div></div>
+    <div class="stat"><div class="v" id="st-max">—</div><div class="k">最遅</div></div>
+    <div class="stat"><div class="v" id="st-lost">—</div><div class="k">すり抜け率</div></div>
+  </div>
+  <ul class="totals" id="totals"></ul>
+  <div class="hist" id="hist-wrap" hidden>
+    <h3>最高レアが出た連数の分布（10連刻み）</h3>
+    <div class="bars" id="bars"></div>
+    <div class="bar-labels" id="bar-labels"></div>
+  </div>
+</section>
+
+<section id="sec-history" aria-labelledby="h-history">
+  <h2 id="h-history">履歴</h2>
+  <div class="filters" id="filters" role="group" aria-label="作品で絞り込み"></div>
+  <div id="history"></div>
+</section>
+
+<section aria-labelledby="h-data">
+  <h2 id="h-data">データ</h2>
+  <p class="hint">書き出したJSONは、別の端末やIPA版へ移すときに使えます。読み込むと現在の記録と置き換わります。</p>
+  <div class="data-btns">
+    <button type="button" id="export-download">JSONを書き出す</button>
+    <button type="button" id="export-copy">JSONをコピー</button>
+    <button type="button" id="import-file-btn">JSONを読み込む</button>
+    <button type="button" id="import-paste-btn">貼り付けて読み込む</button>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+  </div>
+  <div id="import-paste">
+    <label for="paste-area">JSONを貼り付け</label>
+    <textarea id="paste-area" rows="6"></textarea>
+    <div class="data-btns" style="margin-top:8px">
+      <button type="button" class="primary" id="paste-apply">この内容で置き換える</button>
+    </div>
+  </div>
+  <div class="data-btns" style="margin-top:24px">
+    <button type="button" id="sample-add">サンプルデータを入れる</button>
+    <button type="button" id="sample-clear" hidden>サンプルだけ消す</button>
+    <button type="button" class="danger" id="clear-all">すべての記録を消す</button>
+  </div>
+  <p class="msg" id="data-msg" role="status"></p>
+</section>
+
+<footer>
+  <p>非公式の個人メモです。各作品の権利者とは関係ありません。公式画像・ロゴは使っていません。</p>
+  <p>仮設工房 — Temporary Lab</p>
+</footer>
+</div>
+
+<nav class="dock" aria-label="移動">
+  <a href="#sec-counters">カウンタ</a>
+  <a href="#sec-form" class="main">記録する</a>
+  <a href="#sec-history">履歴</a>
+</nav>
+
+<script>
+"use strict";
+// === CORE START ===
+// Pure logic only: no DOM, no storage. Extracted and tested under Node.
+const GAMES = [
+  { id: "genshin",  name: "原神",               weapon: "限定武器",     top: "★5",  second: "★4" },
+  { id: "starrail", name: "崩壊：スターレイル", weapon: "限定光円錐",   top: "★5",  second: "★4" },
+  { id: "zzz",      name: "ゼンレスゾーンゼロ", weapon: "限定音動機",   top: "S級", second: "A級" },
+];
+const BANNERS = [
+  { id: "char",     label: (g) => "限定キャラ" },
+  { id: "weapon",   label: (g) => g.weapon },
+  { id: "standard", label: (g) => "恒常" },
+];
+function gameById(id) { return GAMES.find((g) => g.id === id) || null; }
+function bannerLabel(gameId, bannerId) {
+  const g = gameById(gameId), b = BANNERS.find((x) => x.id === bannerId);
+  return g && b ? b.label(g) : bannerId;
+}
+function counterKey(game, banner) { return game + ":" + banner; }
+function emptyCounters() {
+  const c = {};
+  for (const g of GAMES) for (const b of BANNERS) c[counterKey(g.id, b.id)] = 0;
+  return c;
+}
+// Adding a record: top rarity resets its counter to 0; second rarity adds
+// the pulls spent to the counter (they still count toward the top pity).
+function applyRecordToCounters(counters, record) {
+  const next = Object.assign(emptyCounters(), counters);
+  const key = counterKey(record.game, record.banner);
+  if (record.rarity === "top") next[key] = 0;
+  else next[key] = (next[key] || 0) + record.pulls;
+  return next;
+}
+// Suggested pulls for the form: current counter if tracked, else 10.
+function suggestPulls(counters, game, banner, rarity) {
+  const cur = (counters && counters[counterKey(game, banner)]) || 0;
+  if (rarity === "top" && cur > 0) return cur;
+  return 10;
+}
+// Next limited pull is guaranteed if the latest top record on that
+// game+banner was a loss (すり抜け). Standard banner never guarantees.
+function isGuaranteedNext(records, game, banner) {
+  if (banner === "standard") return false;
+  const tops = records
+    .filter((r) => r.game === game && r.banner === banner && r.rarity === "top")
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
+  if (!tops.length) return false;
+  return tops[tops.length - 1].lost === true;
+}
+function computeStats(records, counters) {
+  const tops = records.filter((r) => r.rarity === "top");
+  const limited = tops.filter((r) => r.banner !== "standard");
+  const pulls = tops.map((r) => r.pulls);
+  const stats = {
+    topCount: tops.length,
+    avg: pulls.length ? pulls.reduce((a, b) => a + b, 0) / pulls.length : null,
+    min: pulls.length ? Math.min.apply(null, pulls) : null,
+    max: pulls.length ? Math.max.apply(null, pulls) : null,
+    lostRate: limited.length
+      ? limited.filter((r) => r.lost).length / limited.length : null,
+    lostCount: limited.filter((r) => r.lost).length,
+    limitedCount: limited.length,
+    totalsByGame: {},
+  };
+  // Estimated total pulls per game: pulls recorded for top rarities plus
+  // what the counters currently hold. Second-rarity records are excluded
+  // because their pulls are already inside the next top record's count.
+  for (const g of GAMES) {
+    let total = tops.filter((r) => r.game === g.id).reduce((a, r) => a + r.pulls, 0);
+    for (const b of BANNERS) total += (counters && counters[counterKey(g.id, b.id)]) || 0;
+    stats.totalsByGame[g.id] = total;
+  }
+  return stats;
+}
+// Histogram of top-rarity pulls in 10-pull bins: 1-10, 11-20, ..., 81-90, 91+.
+function distribution(records) {
+  const bins = new Array(10).fill(0);
+  for (const r of records) {
+    if (r.rarity !== "top") continue;
+    const idx = Math.min(9, Math.floor((r.pulls - 1) / 10));
+    bins[idx] += 1;
+  }
+  return bins;
+}
+function isValidRecord(r) {
+  return !!r && typeof r === "object"
+    && typeof r.id === "string" && r.id.length > 0
+    && typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date)
+    && !!gameById(r.game)
+    && BANNERS.some((b) => b.id === r.banner)
+    && typeof r.name === "string" && r.name.trim().length > 0
+    && (r.rarity === "top" || r.rarity === "second")
+    && Number.isFinite(r.pulls) && r.pulls >= 1 && r.pulls <= 999
+    && typeof r.lost === "boolean";
+}
+function serialize(records, counters) {
+  return JSON.stringify({
+    app: "temporary-lab", kind: "gacha", version: 1,
+    exportedAt: new Date().toISOString(),
+    records: records, counters: counters,
+  }, null, 2);
+}
+function parseImport(text) {
+  let obj;
+  try { obj = JSON.parse(text); } catch (e) { throw new Error("JSONとして読めませんでした"); }
+  if (!obj || obj.kind !== "gacha" || !Array.isArray(obj.records)) {
+    throw new Error("ガチャ履歴メモのJSONではありません");
+  }
+  const records = obj.records.filter(isValidRecord).map((r) => ({
+    id: r.id, date: r.date, game: r.game, banner: r.banner,
+    name: r.name.trim(), rarity: r.rarity,
+    pulls: Math.round(r.pulls), lost: r.banner === "standard" ? false : r.lost,
+    memo: typeof r.memo === "string" ? r.memo : "",
+    sample: r.sample === true,
+    createdAt: Number.isFinite(r.createdAt) ? r.createdAt : 0,
+  }));
+  const counters = emptyCounters();
+  if (obj.counters && typeof obj.counters === "object") {
+    for (const k of Object.keys(counters)) {
+      const v = obj.counters[k];
+      if (Number.isFinite(v) && v >= 0 && v <= 999) counters[k] = Math.round(v);
+    }
+  }
+  return { records: records, counters: counters, skipped: obj.records.length - records.length };
+}
+// === CORE END ===
+
+/* ---------- app ---------- */
+const STORAGE_KEY = "temporary-lab-gacha-v1";
+let state = load();
+let filterGame = "all";
+let editingId = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = parseImport(raw);
+      return { records: parsed.records, counters: parsed.counters };
+    }
+  } catch (e) { /* fall through to empty */ }
+  return { records: [], counters: emptyCounters() };
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, serialize(state.records, state.counters)); }
+  catch (e) { /* storage full or unavailable: keep running in memory */ }
+}
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function todayStr() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function fmtDate(s) {
+  const parts = s.split("-");
+  return parts[0] + "年" + Number(parts[1]) + "月" + Number(parts[2]) + "日";
+}
+function uid() {
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+}
+
+/* counters UI */
+function renderCounters() {
+  const wrap = $("counters");
+  wrap.innerHTML = GAMES.map((g) => {
+    const rows = BANNERS.map((b) => {
+      const key = counterKey(g.id, b.id);
+      const guaranteed = isGuaranteedNext(state.records, g.id, b.id);
+      return '<div class="counter-row">'
+        + '<span class="banner-label">' + esc(b.label(g))
+        + (guaranteed ? '<span class="badge">次は確定</span>' : "") + "</span>"
+        + '<span class="counter-num">' + state.counters[key] + "<small>連目</small></span>"
+        + '<span class="counter-btns">'
+        + '<button type="button" class="small" data-add="10" data-key="' + key + '">＋10</button>'
+        + '<button type="button" class="small" data-add="1" data-key="' + key + '">＋1</button>'
+        + '<button type="button" class="small" data-manual="' + key + '">修正</button>'
+        + "</span></div>"
+        + '<div class="manual-row" id="manual-' + key.replace(":", "-") + '">'
+        + '<label for="manual-input-' + key.replace(":", "-") + '">現在の連数</label>'
+        + '<input type="number" min="0" max="999" step="1" inputmode="numeric"'
+        + ' id="manual-input-' + key.replace(":", "-") + '" value="' + state.counters[key] + '">'
+        + '<button type="button" class="small" data-manual-save="' + key + '">保存</button>'
+        + '<button type="button" class="small" data-manual-zero="' + key + '">0に戻す</button>'
+        + "</div>";
+    }).join("");
+    return '<div class="game-block"><p class="game-name">' + esc(g.name) + "</p>" + rows + "</div>";
+  }).join("");
+  wrap.querySelectorAll("[data-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-key");
+      state.counters[key] = Math.min(999, state.counters[key] + Number(btn.getAttribute("data-add")));
+      save(); renderCounters(); syncPullsSuggestion();
+    });
+  });
+  wrap.querySelectorAll("[data-manual]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const row = $("manual-" + btn.getAttribute("data-manual").replace(":", "-"));
+      row.classList.toggle("open");
+      if (row.classList.contains("open")) row.querySelector("input").focus();
+    });
+  });
+  wrap.querySelectorAll("[data-manual-save]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-manual-save");
+      const v = Number($("manual-input-" + key.replace(":", "-")).value);
+      if (Number.isFinite(v)) state.counters[key] = Math.max(0, Math.min(999, Math.round(v)));
+      save(); renderAll();
+    });
+  });
+  wrap.querySelectorAll("[data-manual-zero]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.counters[btn.getAttribute("data-manual-zero")] = 0;
+      save(); renderAll();
+    });
+  });
+}
+
+/* form */
+function fillSelects() {
+  $("f-game").innerHTML = GAMES.map((g) =>
+    '<option value="' + g.id + '">' + esc(g.name) + "</option>").join("");
+  syncBannerAndRarity();
+  $("filters").innerHTML =
+    '<button type="button" data-filter="all" aria-pressed="true">すべて</button>'
+    + GAMES.map((g) => '<button type="button" data-filter="' + g.id
+      + '" aria-pressed="false">' + esc(g.name) + "</button>").join("");
+  $("filters").querySelectorAll("[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterGame = btn.getAttribute("data-filter");
+      $("filters").querySelectorAll("[data-filter]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === btn)));
+      renderHistory();
+    });
+  });
+}
+function syncBannerAndRarity() {
+  const g = gameById($("f-game").value) || GAMES[0];
+  const prevBanner = $("f-banner").value || "char";
+  $("f-banner").innerHTML = BANNERS.map((b) =>
+    '<option value="' + b.id + '">' + esc(b.label(g)) + "</option>").join("");
+  $("f-banner").value = BANNERS.some((b) => b.id === prevBanner) ? prevBanner : "char";
+  const prevRarity = $("f-rarity").value || "top";
+  $("f-rarity").innerHTML =
+    '<option value="top">' + esc(g.top) + "（最高レア）</option>"
+    + '<option value="second">' + esc(g.second) + "</option>";
+  $("f-rarity").value = prevRarity === "second" ? "second" : "top";
+  syncLostEnabled();
+}
+function syncLostEnabled() {
+  const standard = $("f-banner").value === "standard";
+  const second = $("f-rarity").value === "second";
+  $("f-lost").disabled = standard || second;
+  if (standard || second) $("f-lost").checked = false;
+}
+function syncPullsSuggestion() {
+  if (editingId) return;
+  $("f-pulls").value = suggestPulls(
+    state.counters, $("f-game").value, $("f-banner").value, $("f-rarity").value);
+}
+function setMsg(id, text, isErr) {
+  const el = $(id);
+  el.textContent = text || "";
+  el.classList.toggle("err", !!isErr);
+}
+function resetForm() {
+  editingId = null;
+  $("editing-note").classList.remove("open");
+  $("cancel-edit").hidden = true;
+  $("submit-btn").textContent = "記録する";
+  $("f-date").value = todayStr();
+  $("f-name").value = "";
+  $("f-memo").value = "";
+  $("f-lost").checked = false;
+  syncBannerAndRarity();
+  syncPullsSuggestion();
+}
+function onSubmit(ev) {
+  ev.preventDefault();
+  const record = {
+    id: editingId || uid(),
+    date: $("f-date").value,
+    game: $("f-game").value,
+    banner: $("f-banner").value,
+    name: $("f-name").value.trim(),
+    rarity: $("f-rarity").value,
+    pulls: Math.round(Number($("f-pulls").value)),
+    lost: $("f-lost").checked,
+    memo: $("f-memo").value.trim(),
+    sample: false,
+    createdAt: Date.now(),
+  };
+  if (!isValidRecord(record)) {
+    setMsg("form-msg", "日付・名前・連数（1〜999）を確認してください。", true);
+    return;
+  }
+  if (editingId) {
+    const idx = state.records.findIndex((r) => r.id === editingId);
+    if (idx >= 0) {
+      record.createdAt = state.records[idx].createdAt;
+      record.sample = state.records[idx].sample === true;
+      state.records[idx] = record;
+    }
+    setMsg("form-msg", "記録を更新しました。");
+  } else {
+    state.records.push(record);
+    state.counters = applyRecordToCounters(state.counters, record);
+    setMsg("form-msg", record.rarity === "top"
+      ? "記録しました。カウンタは0に戻っています。"
+      : "記録しました。引いた分をカウンタに足しました。");
+  }
+  save();
+  resetForm();
+  renderAll();
+}
+function startEdit(id) {
+  const r = state.records.find((x) => x.id === id);
+  if (!r) return;
+  editingId = id;
+  $("f-date").value = r.date;
+  $("f-game").value = r.game;
+  syncBannerAndRarity();
+  $("f-banner").value = r.banner;
+  $("f-rarity").value = r.rarity;
+  syncLostEnabled();
+  $("f-name").value = r.name;
+  $("f-pulls").value = r.pulls;
+  $("f-lost").checked = r.lost;
+  $("f-memo").value = r.memo || "";
+  $("editing-note").classList.add("open");
+  $("cancel-edit").hidden = false;
+  $("submit-btn").textContent = "更新する";
+  setMsg("form-msg", "");
+  $("h-form").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* stats + history */
+function renderStats() {
+  const s = computeStats(state.records, state.counters);
+  $("st-avg").textContent = s.avg === null ? "—" : s.avg.toFixed(1) + "連";
+  $("st-min").textContent = s.min === null ? "—" : s.min + "連";
+  $("st-max").textContent = s.max === null ? "—" : s.max + "連";
+  $("st-lost").textContent = s.lostRate === null
+    ? "—" : Math.round(s.lostRate * 100) + "%";
+  $("totals").innerHTML = GAMES.map((g) =>
+    "<li><span>" + esc(g.name) + "（推定総連数）</span><b>"
+    + s.totalsByGame[g.id] + "連</b></li>").join("")
+    + (s.limitedCount
+      ? '<li><span>限定の最高レア</span><b>' + s.limitedCount + "回中すり抜け"
+        + s.lostCount + "回</b></li>" : "");
+  const bins = distribution(state.records);
+  const maxBin = Math.max.apply(null, bins);
+  $("hist-wrap").hidden = s.topCount === 0;
+  if (s.topCount > 0) {
+    $("bars").innerHTML = bins.map((n) =>
+      '<div class="bar-col"><div class="n">' + (n || "") + '</div>'
+      + '<div class="bar" style="height:' + (maxBin ? Math.round(n / maxBin * 72) : 0)
+      + 'px"></div></div>').join("");
+    $("bar-labels").innerHTML = bins.map((_, i) =>
+      "<span>" + (i === 9 ? "91+" : (i * 10 + 1) + "–" + (i * 10 + 10)) + "</span>").join("");
+  }
+}
+function renderHistory() {
+  const list = state.records
+    .filter((r) => filterGame === "all" || r.game === filterGame)
+    .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : b.createdAt - a.createdAt));
+  if (!list.length) {
+    $("history").innerHTML = '<p class="empty">まだ記録がありません。引いたら上のフォームから残してください。</p>';
+    return;
+  }
+  $("history").innerHTML = list.map((r) => {
+    const g = gameById(r.game);
+    const rarityLabel = r.rarity === "top" ? g.top : g.second;
+    const tags = [];
+    if (r.lost) tags.push("すり抜け");
+    if (r.sample) tags.push("サンプル");
+    return '<article class="record"><div>'
+      + '<div class="head">' + esc(fmtDate(r.date)) + " ・ " + esc(g.name)
+      + " ・ " + esc(bannerLabel(r.game, r.banner)) + "</div>"
+      + '<div class="name">' + esc(r.name)
+      + '<span class="rarity">' + esc(rarityLabel) + "</span></div>"
+      + '<div class="detail">' + r.pulls + "連で入手"
+      + (tags.length ? " ・ " + tags.join(" ・ ") : "") + "</div>"
+      + (r.memo ? '<div class="memo">' + esc(r.memo) + "</div>" : "")
+      + '</div><div class="ops">'
+      + '<button type="button" class="small" data-edit="' + r.id + '">編集</button>'
+      + '<button type="button" class="small danger" data-del="' + r.id + '">削除</button>'
+      + "</div></article>";
+  }).join("");
+  $("history").querySelectorAll("[data-edit]").forEach((btn) =>
+    btn.addEventListener("click", () => startEdit(btn.getAttribute("data-edit"))));
+  $("history").querySelectorAll("[data-del]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const r = state.records.find((x) => x.id === btn.getAttribute("data-del"));
+      if (!r || !confirm("「" + r.name + "」の記録を削除しますか？")) return;
+      state.records = state.records.filter((x) => x.id !== r.id);
+      if (editingId === r.id) resetForm();
+      save(); renderAll();
+    }));
+}
+function renderAll() {
+  renderCounters();
+  renderStats();
+  renderHistory();
+  $("sample-clear").hidden = !state.records.some((r) => r.sample);
+}
+
+/* data */
+function downloadJson() {
+  const blob = new Blob([serialize(state.records, state.counters)],
+    { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "gacha-history-" + todayStr() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setMsg("data-msg", "JSONを書き出しました。");
+}
+async function copyJson() {
+  const text = serialize(state.records, state.counters);
+  try {
+    await navigator.clipboard.writeText(text);
+    setMsg("data-msg", "JSONをコピーしました。");
+  } catch (e) {
+    $("import-paste").classList.add("open");
+    $("paste-area").value = text;
+    $("paste-area").select();
+    setMsg("data-msg", "コピーできなかったので、下の欄に表示しました。長押しでコピーしてください。", true);
+  }
+}
+function applyImport(text) {
+  try {
+    const parsed = parseImport(text);
+    if (!confirm("現在の記録（" + state.records.length + "件）を、読み込む記録（"
+      + parsed.records.length + "件）で置き換えますか？")) return;
+    state = { records: parsed.records, counters: parsed.counters };
+    save(); resetForm(); renderAll();
+    setMsg("data-msg", parsed.records.length + "件を読み込みました。"
+      + (parsed.skipped ? "不正な" + parsed.skipped + "件は除きました。" : ""));
+  } catch (e) {
+    setMsg("data-msg", e.message, true);
+  }
+}
+const SAMPLES = [
+  { date: "2026-10-03", game: "genshin", banner: "char", name: "サンプルキャラA", rarity: "top", pulls: 78, lost: true, memo: "すり抜け。次は確定" },
+  { date: "2026-11-14", game: "genshin", banner: "char", name: "サンプルキャラB", rarity: "top", pulls: 42, lost: false, memo: "確定で確保" },
+  { date: "2026-11-20", game: "starrail", banner: "char", name: "サンプルキャラC", rarity: "top", pulls: 81, lost: false, memo: "" },
+  { date: "2026-12-01", game: "zzz", banner: "weapon", name: "サンプル音動機", rarity: "top", pulls: 12, lost: false, memo: "早かった" },
+  { date: "2026-12-05", game: "zzz", banner: "char", name: "サンプルキャラD", rarity: "second", pulls: 10, lost: false, memo: "" },
+];
+function addSamples() {
+  const now = Date.now();
+  SAMPLES.forEach((s, i) => {
+    state.records.push(Object.assign({}, s, {
+      id: uid() + "-" + i, sample: true, createdAt: now + i,
+    }));
+  });
+  save(); renderAll();
+  setMsg("data-msg", "サンプルを" + SAMPLES.length + "件入れました。「サンプルだけ消す」で戻せます。");
+}
+
+/* init */
+fillSelects();
+resetForm();
+renderAll();
+$("record-form").addEventListener("submit", onSubmit);
+$("cancel-edit").addEventListener("click", () => { resetForm(); setMsg("form-msg", ""); });
+$("f-game").addEventListener("change", () => { syncBannerAndRarity(); syncPullsSuggestion(); });
+$("f-banner").addEventListener("change", () => { syncLostEnabled(); syncPullsSuggestion(); });
+$("f-rarity").addEventListener("change", () => { syncLostEnabled(); syncPullsSuggestion(); });
+$("pulls-plus10").addEventListener("click", () => {
+  $("f-pulls").value = Math.min(999, (Number($("f-pulls").value) || 0) + 10);
+});
+$("export-download").addEventListener("click", downloadJson);
+$("export-copy").addEventListener("click", copyJson);
+$("import-file-btn").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  file.text().then(applyImport).catch(() => setMsg("data-msg", "ファイルを読めませんでした。", true));
+  ev.target.value = "";
+});
+$("import-paste-btn").addEventListener("click", () =>
+  $("import-paste").classList.toggle("open"));
+$("paste-apply").addEventListener("click", () => applyImport($("paste-area").value));
+$("sample-add").addEventListener("click", addSamples);
+$("sample-clear").addEventListener("click", () => {
+  state.records = state.records.filter((r) => !r.sample);
+  save(); renderAll();
+  setMsg("data-msg", "サンプルを消しました。");
+});
+$("clear-all").addEventListener("click", () => {
+  if (!confirm("すべての記録とカウンタを消しますか？この操作は戻せません。")) return;
+  state = { records: [], counters: emptyCounters() };
+  save(); resetForm(); renderAll();
+  setMsg("data-msg", "すべて消しました。");
+});
+</script>
+</body>
+</html>
